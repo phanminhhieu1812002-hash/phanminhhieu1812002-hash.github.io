@@ -580,7 +580,7 @@ const tabs=(id,list,v)=>`<div class="tabs" role="group" aria-label="${list.join(
 const table=(heads,rows,hot=-1)=>`<div class="tablewrap"><table><thead><tr>${heads.map(s=>'<th scope="col">'+s+'</th>').join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i===hot?'hot':''}">${r.map(t=>'<td>'+t+'</td>').join('')}</tr>`).join('')}</tbody></table></div>`;
 const bar=(t,val,portion,c='#2855ac')=>`<div class="barrow"><div class="line"><span>${t}</span><b>${val}</b></div><div class="rail"><i style="width:${100*portion}%;background:${c}"></i></div></div>`;
 const jump=(n,t)=>`<button class="more" data-jump="${n}">${t}</button>`;
-const legend=()=>`<div class="legend">${names.map((n,i)=>`<span style="--c:${colors[i]}">${n}</span>`).join('')}</div>`;
+const legend=(colors)=>`<div class="legend">${names.map((n,i)=>`<span style="--c:${colors[i]}">${n}</span>`).join('')}</div>`;
 const lnk=(u,t)=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
 
 const grid=[[0,22.3334,68.10,1.3530,-50.92],[2,22.1865,67.92,1.3506,-51.01],[5,21.9679,67.67,1.3471,-51.16],[10,21.6084,67.18,1.3411,-51.40],[15,21.2548,66.72,1.3351,-51.65],[20,20.907,66.26,1.3291,-51.89],[50,18.9365,63.53,1.2931,-53.31]];
@@ -726,6 +726,7 @@ function sheet(n){
 let cancelPlay=()=>{},moveFrame=null;
 const shortPeriods={dev:'2020–2025',test:'2006–2018',live:'2026 to 11 Dec'};
 function replay(k){
+ const palette=k==='test'?['#022364','#c9212d','#087536']:colors;
  const s=series[k],dd=state.chart==='Drawdown',start=dd?3:0,log=!dd&&k!=='live';
  const ticks=dd?(k==='live'?[0,-10,-20,-30,-40,-50]:k==='dev'?[0,-20,-40,-60,-80]:[0,-20,-40,-60,-80,-100]):(log?(k==='dev'?[.5,1,2,4,8,16,32,64]:[.25,.5,1,2,4,8,16,32]):[.6,.8,1,1.2,1.4]);
  const n=s.obs,low=log?Math.log2(ticks[0]):Math.min(...ticks),high=log?Math.log2(ticks.at(-1)):Math.max(...ticks);
@@ -739,13 +740,13 @@ function replay(k){
  chart+=`<defs><clipPath id="mask-${k}"><rect class="reveal" x="63" y="0" width="683" height="250"/></clipPath></defs><g clip-path="url(#mask-${k})">`;
  for(let j of [1,2,0]){
  const d=s.points.map((p,i)=>(i?'L':'M')+xx(i).toFixed(2)+' '+yy(p[j+start]).toFixed(2)).join('');
- chart+=`<path fill="none" d="${d}" stroke="${colors[j]}" stroke-width="${j?2.2:2.9}" stroke-linejoin="round" ${j===2?'stroke-dasharray="6 3"':''}/>`}
+ chart+=`<path fill="none" d="${d}" stroke="${palette[j]}" stroke-width="${j?2.2:2.9}" stroke-linejoin="round" ${j===2?'stroke-dasharray="6 3"':''}/>`}
  chart+='</g><path class="needle" d="M0 12V248" stroke="#557399" stroke-dasharray="3 3" visibility="hidden"/>';
- chart+=names.map((x,i)=>`<circle class="dot" r="4.5" fill="${colors[i]}" stroke="white" stroke-width="1.6" visibility="hidden"/>`).join('')+'</svg>';
+ chart+=names.map((x,i)=>`<circle class="dot" r="4.5" fill="${palette[i]}" stroke="white" stroke-width="1.6" visibility="hidden"/>`).join('')+'</svg>';
  const side=`<h3>Full period after costs</h3>`+table(['Account','Return','Max DD','Sharpe'],s.stats.map((a,i)=>[names[i],...a.slice(0,3).map((v,j)=>fmtMetric(v,j))]),0)
  +note(`The matched account targeted ${f(s.t*100,1)}% in NVIDIA. Momentum made ${s.trades} trades over ${s.obs.toLocaleString('en-US')} sessions.`)
- +`<div class="atdate"><div class="line"><b data-when>${fmtDate(s.dates.at(-1))}</b><b data-held>${s.points.at(-1)[6]>0?'NVDA':'Cash'}</b></div><p data-balance>${dd?'Drawdown on this date':'Value of $1 on this date'}</p><div class="reads">${names.map((l,i)=>`<span style="--series:${colors[i]}">${l}<b data-read>${dd?pct(s.points.at(-1)[i+3],1):s.points.at(-1)[i].toFixed(2)+'×'}</b></span>`).join('')}</div></div>`;
- return `<div class="results"><div class="replayer" data-period="${k}"><div class="charthead">${tabs('chart',['Wealth','Drawdown'],dd?1:0)}${legend()}</div><div class="plot">${chart}</div><div class="ticker"><button class="play" data-play>Play</button><input type="range" aria-label="Trading date" min="0" max="${n-1}" value="${n-1}" step="1" id="dateIndex"><button data-last>End</button></div>${note(dd?'Drawdown measures the decline from each account’s previous peak.':log?'Value of $1 on a logarithmic scale. Each tick doubles the value.':'Value of $1 since the start of the monitoring period.')}</div><div class="outcomes">${side}</div></div>`;
+ +`<div class="atdate"><div class="line"><b data-when>${fmtDate(s.dates.at(-1))}</b><b data-held>${s.points.at(-1)[6]>0?'NVDA':'Cash'}</b></div><p data-balance>${dd?'Drawdown on this date':'Value of $1 on this date'}</p><div class="reads">${names.map((l,i)=>`<span style="--series:${palette[i]}">${l}<b data-read>${dd?pct(s.points.at(-1)[i+3],1):s.points.at(-1)[i].toFixed(2)+'×'}</b></span>`).join('')}</div></div>`;
+ return `<div class="results"><div class="replayer" data-period="${k}"><div class="charthead">${tabs('chart',['Wealth','Drawdown'],dd?1:0)}${legend(palette)}</div><div class="plot">${chart}</div><div class="ticker"><button class="play" data-play>Play</button><input type="range" aria-label="Trading date" min="0" max="${n-1}" value="${n-1}" step="1" id="dateIndex"><button data-last>End</button></div>${note(dd?'Drawdown measures the decline from each account’s previous peak.':log?'Value of $1 on a logarithmic scale. Each tick doubles the value.':'Value of $1 since the start of the monitoring period.')}</div><div class="outcomes">${side}</div></div>`;
 }
 function bindReplay(){
  let pane=main.querySelector('.replayer');if(!pane)return;
